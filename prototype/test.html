@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Before the Cure 平衡测试</title>
+<style>body{font-family:system-ui,"Microsoft YaHei",sans-serif;background:#1a1a19;color:#ddd;padding:16px}pre{white-space:pre-wrap}</style>
+</head>
+<body>
+<h3>无画面平衡测试（全 AI 跑完整个赛季）</h3>
+<p>参数可加在网址后面，例如 <code>test.html?players=32&amp;runs=3&amp;seed=1</code></p>
+<pre id="out">运行中……</pre>
+<script src="js/config.js"></script>
+<script src="js/util.js"></script>
+<script src="js/map.js"></script>
+<script src="js/world.js"></script>
+<script src="js/ai.js"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const players = +(q.get('players') || 32), runs = +(q.get('runs') || 1), seed0 = +(q.get('seed') || 1);
+  for (const [k, v] of q) if (k in CONFIG && typeof CONFIG[k] === 'number') CONFIG[k] = +v;
+  const lines = [];
+  try {
+    for (let r = 0; r < runs; r++) {
+      const t0 = performance.now();
+      newWorld({ players, daySeconds: 120, mode: 'observe', seed: seed0 + r });
+      const dt = 1 / 30;
+      let steps = 0;
+      while (!W.ended && steps < 200000) { stepWorld(dt); steps++; }
+      const ms = performance.now() - t0;
+      const daily = [];
+      for (let d = 0; d <= 30; d++) {
+        const s = W.samples.filter(x => x.t <= d + 0.0001).pop();
+        if (s) daily.push(`D${d + 1}: 人${s.humans} 尸${s.pz} 民${s.npc} 民尸${s.nz} 潜${s.inc}`);
+        if (s && s.t < d - 0.2) break;
+      }
+      const humans = W.ents.filter(e => e.type === 'player');
+      const topInf = humans.filter(e => e.infections > 0 || e.infectionsNpc > 0).sort((a, b) => b.infections - a.infections).slice(0, 5).map(e => `${e.name}:${e.infections}人/${e.infectionsNpc}民`);
+      const causes = {};
+      for (const e of humans) { const k = e.alive ? (e.zombie ? '存活丧尸' : '存活人类') : e.cause; causes[k] = (causes[k] || 0) + 1; }
+      lines.push(`==== 第 ${r + 1} 局 seed=${seed0 + r} 玩家=${players} NPC=${W.NN} 用时 ${(ms / 1000).toFixed(1)}s 步数 ${steps}`);
+      lines.push(`结束：第 ${(W.endT).toFixed(2)} 天  原因：${W.endReason}`);
+      lines.push(`NPC 耗尽：${W.npcDepletedAt === null ? '未耗尽' : '第 ' + (W.npcDepletedAt + 1).toFixed(1) + ' 天'}`);
+      lines.push('统计：' + JSON.stringify(W.stats));
+      lines.push('玩家结局：' + JSON.stringify(causes));
+      lines.push('感染排行：' + topInf.join('，'));
+      lines.push('新闻收听：' + W.news.map(n => `${n.heard}/${n.total}`).join(' '));
+      lines.push(daily.join('\n'));
+    }
+  } catch (err) {
+    lines.push('错误：' + err.message + '\n' + err.stack);
+  }
+  document.getElementById('out').textContent = lines.join('\n');
+})();
+</script>
+</body>
+</html>

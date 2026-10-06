@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Before the Cure 原型</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="topbar" class="hidden">
+  <div class="clock"><b id="tDay">第 1 天</b> <span id="tTime">08:00</span><span id="tPhase" class="phase">和平期</span></div>
+  <div class="counts" id="tCounts"></div>
+  <div class="ctrl">
+    <button id="bPause" title="暂停 / 继续（空格）">暂停</button>
+    <span class="speeds" id="speeds"></span>
+    <button id="bGod" title="显示全图人物与隐藏信息（V）">上帝视角</button>
+    <button id="bStats" title="赛季人数曲线">统计</button>
+    <button id="bHelp" title="操作说明（H）">帮助</button>
+  </div>
+</div>
+
+<aside id="left" class="panel hidden"></aside>
+<aside id="right" class="panel hidden">
+  <div class="tabs"><button data-tab="news" class="on">新闻</button><button data-tab="events">全服事件</button></div>
+  <div id="newsList" class="list"></div>
+  <div id="eventList" class="list hidden"></div>
+</aside>
+<canvas id="minimap" width="200" height="200" class="hidden"></canvas>
+
+<div id="actionbar" class="hidden"><div class="lbl"></div><div class="bar"><i></i></div></div>
+<div id="boundary" class="hidden"></div>
+<div id="toasts"></div>
+<div id="death" class="hidden"></div>
+
+<div id="statsPanel" class="panel hidden">
+  <div class="ph"><b>赛季人数曲线</b><button id="bStatsClose" title="关闭">关闭</button></div>
+  <div id="liveChart"></div>
+</div>
+
+<div id="shop" class="modal hidden"><div class="box"></div></div>
+<div id="results" class="modal hidden"><div class="box wide"></div></div>
+<div id="help" class="modal hidden"><div class="box"></div></div>
+
+<div id="setup" class="modal">
+  <div class="box">
+    <h2>Before the Cure · 网页原型</h2>
+    <p class="muted">一局 30 个赛季日。第 1 天和平，第 2 天伤人入狱，第 3 天恐慌，第 4 天约 10% 的玩家突然变成丧尸；丧尸只能活 7 天，靠感染别人续命；第 30 天解药研发成功。</p>
+    <div class="row"><label for="sPlayers">玩家人数</label>
+      <select id="sPlayers"><option>16</option><option>32</option><option selected>64</option><option>128</option></select></div>
+    <div class="row"><label for="sDay">1 赛季日 =</label>
+      <select id="sDay"><option value="60">1 分钟（一局 30 分钟）</option><option value="120" selected>2 分钟（一局 1 小时）</option><option value="240">4 分钟（一局 2 小时）</option><option value="360">6 分钟（一局 3 小时）</option></select></div>
+    <div class="row"><label for="sMode">模式</label>
+      <select id="sMode"><option value="play" selected>亲自游玩（其他玩家由 AI 扮演）</option><option value="observe">仅观察（全 AI 模拟，适合看平衡）</option></select></div>
+    <div class="row"><label for="sProf">你的职业</label>
+      <select id="sProf"><option value="random" selected>随机分配（正式规则）</option></select></div>
+    <div class="row"><label for="sSeed">随机种子</label><input id="sSeed" type="number" min="1" placeholder="留空 = 随机"></div>
+    <p class="muted">提示：游戏中可以随时调速（1×～32×），按 <kbd>H</kbd> 查看全部操作。</p>
+    <div style="text-align:right"><button id="bStart" class="primary">开始赛季</button></div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/util.js"></script>
+<script src="js/map.js"></script>
+<script src="js/world.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/render.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

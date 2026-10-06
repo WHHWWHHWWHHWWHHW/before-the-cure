@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Before the Cure 功能自测</title>
+<style>body{font-family:system-ui,"Microsoft YaHei",sans-serif;background:#1a1a19;color:#ddd;padding:16px}.ok{color:#6fdc6f}.bad{color:#ff8a80}</style>
+</head>
+<body>
+<h3>玩家操作功能自测</h3>
+<pre id="out">运行中……</pre>
+<script src="js/config.js"></script>
+<script src="js/util.js"></script>
+<script src="js/map.js"></script>
+<script src="js/world.js"></script>
+<script src="js/ai.js"></script>
+<script>
+(function () {
+  const lines = [];
+  let pass = 0, fail = 0;
+  const check = (name, cond, extra) => { if (cond) pass++; else fail++; lines.push((cond ? '✅ ' : '❌ ') + name + (extra ? '  ' + extra : '')); };
+  const STEP = 1 / 30;
+  const run = (sec) => { for (let i = 0; i < sec / STEP; i++) stepWorld(STEP); };
+  const press = (k) => { INPUT.pressed.add(k); stepWorld(STEP); };
+  const setT = (t) => { W.t = t; W.lastDay = Math.floor(t); if (t >= CONFIG.outbreakAt) W.outbreakDone = true; };
+  const freezeOthers = () => { for (const e of W.ents) if (!e.isUser) { e.sleeping = true; e.sessionEnd = 999; } };
+  try {
+    let shopOpened = null;
+    HOOKS.openShop = (b) => { shopOpened = b; };
+    newWorld({ players: 16, daySeconds: 120, mode: 'play', prof: 'police', seed: 42 });
+    const u = W.ents[0];
+    freezeOthers();
+    const B = (type) => MAP.buildings.find(b => b.type === type);
+    const tp = (x, y) => { u.x = x; u.y = y; u.vx = u.vy = 0; };
+
+    // 商店
+    const gun = B('gun'); tp(gun.cx, gun.cy + 8);
+    press('e');
+    check('第 1 天在枪店按 E 打开商店', shopOpened === gun);
+    const m0 = u.money; const err = buyItem(u, gun, 'ammo');
+    check('买子弹（警察 8 折 32 元）', !err && u.money === m0 - 32 && u.inv.ammo === 22, `钱 ${m0}→${u.money}`);
+    check('卖给系统半价', !sellItem(u, gun, 'ammo') && u.money === m0 - 32 + 20);
+
+    // 和平期无法伤人
+    const npc = W.ents.find(e => e.type === 'npc');
+    tp(npc.x - 15, npc.y); npc.sleeping = true;
+    u.weapon = 'melee'; const hp0 = npc.hp;
+    doAttack(u, Math.atan2(npc.y - u.y, npc.x - u.x));
+    check('第 1 天攻击不造成伤害', npc.hp === hp0);
+
+    // 第 2 天：3 次攻击入狱
+    setT(1.1); u.cd = 0;
+    for (let i = 0; i < 3; i++) { tp(npc.x - 15, npc.y); u.cd = 0; doAttack(u, Math.atan2(npc.y - u.y, npc.x - u.x)); }
+    check('第 2 天发起 3 次攻击后入狱', u.inJail && u.jailCount === 1);
+    check('入狱没收武器', u.inv.pistol === 0 && u.inv.ammo === 0);
+    check('罚款赔给被打的人', npc.money === 300 || npc.money > 0, `NPC 获得 ${npc.money}`);
+    check('人在牢房里', inCell(W.police, u.x, u.y));
+    {
+      const cd = W.police.cell;
+      tp(cd.doorIn.x, cd.doorIn.y);
+      const dx = cd.doorOut.x - cd.doorIn.x, dy = cd.doorOut.y - cd.doorIn.y;
+      INPUT.keys.add(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'd' : 'a') : (dy > 0 ? 's' : 'w'));
+      run(3);
+      INPUT.keys.clear();
+    }
+    check('牢门关得住人（朝牢门外走 3 秒仍在牢房）', inCell(W.police, u.x, u.y));
+    u.money = 2000;
+    const bail = bailAmount(u);
+    check('保释金 = 资金 50%', bail === 1000, `保释金 ${bail}`);
+    check('支付保释金出狱', payBail(u) && !u.inJail && u.money === 1000);
+
+    // 第 3 天攻击犯人立即入狱
+    setT(2.2);
+    const p2 = W.ents[1]; jailEnt(p2, '测试');
+    tp(p2.x, p2.y + 12); u.cd = 0; u.inv.pistol = 0; u.weapon = 'melee';
+    doAttack(u, Math.atan2(p2.y - u.y, p2.x - u.x));
+    check('前 3 天攻击犯人立即入狱', u.inJail && u.jailCount === 2);
+    check('再犯保释金最低 1000', bailAmount(u) >= 1000);
+
+    // 第 4 天越狱
+    setT(3.05);
+    const cell = W.police.cell;
+    tp(cell.doorIn.x, cell.doorIn.y);
+    press('e');
+    check('第 4 天在牢门按 E 开始撬锁', u.action && u.action.type === 'lockpick');
+    run(7);
+    check('撬锁成功越狱', cell.door.broken && !u.inJail);
+
+    // 医疗
+    u.inv.bandage = 3; u.wound = true; u.bites = 1; u.hp = 50;
+    tp(gun.cx, gun.cy);
+    press('q'); run(3.2);
+    check('绷带包扎：连续被咬计数清零', u.bites === 0 && !u.wound && u.hp > 50);
+    u.inv.antibiotic = 3; u.abx = 0;
+    press('g');
+    check('抗生素提高浓度', Math.abs(u.abx - 0.5) < 0.01);
+    press('g'); press('g');
+    check('过量时浓度超过建议上限（有副作用）', u.abx > CONFIG.abxBandHigh);
+    u.abx = 0.6; u.infected = true; u.incub = 0;
+    const r1 = abxFactor(u); u.abx = 0;
+    check('建议区间内潜伏期减速最多', r1 < abxFactor(u));
+
+    const hosp = B('hospital'); tp(hosp.cx, hosp.cy);
+    u.inv.bloodbag = 1; u.infected = true; u.incub = 0.1; u.abx = 1;
+    press('t'); run(13);
+    check('医院换血治愈感染', !u.infected && u.inv.bloodbag === 0, `感染=${u.infected}`);
+    check('换血后虚弱', W.t < u.weakUntil);
+
+    u.infected = true; u.incub = 0.1; u.infLimb = 'arm'; u.lastBiteLimb = 'arm'; u.inv.bandage = 1; u.abx = 1;
+    press('x'); press('x'); run(6.5);
+    check('截肢（按两次确认）治愈手臂感染', !u.infected && u.amputArm);
+
+    u.lastBiteLimb = 'torso'; u.inv.bandage = 1;
+    press('x'); press('x');
+    check('躯干被咬不能截肢', !u.action);
+
+    // 路障
+    u.inv.barricade = 1; const ns = MAP.solids.length;
+    press('b'); run(3);
+    check('放置路障', MAP.solids.length === ns + 1 && MAP.solids[ns].kind === 'barricade');
+
+    // 抢劫
+    const mk = B('market'); tp(mk.cx, mk.cy); const cash = mk.register, m1 = u.money;
+    press('r'); run(3.5);
+    check('第 4 天起抢前台', u.money === m1 + cash && mk.register === 0, `+${cash}`);
+    const f0 = u.inv.food;
+    press('e'); run(2.5);
+    check('第 4 天起搜刮商店', u.inv.food + u.inv.battery + u.inv.radio > f0);
+    const bank = B('bank'); tp(bank.cx, bank.cy); const v0 = bank.vault, m2 = u.money;
+    press('e'); run(16);
+    check('撬银行金库', bank.vault < v0 && u.money > m2);
+
+    // 食物交易
+    const seller = W.ents[2]; seller.inv.food = 6; seller.sleeping = false; u.money = 100; u.inv.food = 0;
+    tp(seller.x + 12, seller.y);
+    press('e');
+    check('向旁边的玩家买食物', u.inv.food === 1 && u.money === 100 - CONFIG.foodTradePrice);
+
+    // 感染与丧尸
+    const z = W.ents[3]; turnZombie(z, true); z.sleeping = true; // 关掉 AI，手动调用 bite
+    const v = W.ents[4]; v.sleeping = true; v.bites = 1; v.wound = true; v.infected = false; v.hp = 100;
+    z.lastFeed = W.t - 5;
+    bite(z, v);
+    check('伤口未处理时第 2 次被咬必定感染', v.infected);
+    check('感染玩家后丧尸寿命重置', Math.abs(z.lastFeed - W.t) < 1e-9 && z.infections === 1);
+    v.incub = 0.99; run(1);
+    check('潜伏期结束尸变', v.zombie);
+    const npc2 = W.ents.find(e => e.type === 'npc' && e.alive && !e.zombie);
+    npc2.bites = 1; npc2.infected = false; z.lastFeed = W.t - 3;
+    const zi = z.infections, zn = z.infectionsNpc;
+    bite(z, npc2);
+    check('感染 NPC 也重置寿命，但不计入排行', Math.abs(z.lastFeed - W.t) < 1e-9 && z.infections === zi && z.infectionsNpc === zn + 1);
+    const nz = npc2; nz.incub = 1; run(0.1);
+    check('NPC 尸变为 NPC 丧尸', nz.zombie);
+    const n3 = W.ents.find(e => e.type === 'npc' && e.alive && !e.zombie);
+    n3.bites = 1; const before = nz.turnedAt; bite(nz, n3);
+    check('NPC 丧尸感染 NPC 不重置寿命', nz.turnedAt === before);
+
+    // 你变成丧尸后咬人
+    turnZombie(u, false);
+    const prey = W.ents.find(e => e.type === 'player' && !e.zombie && e.alive && e !== u);
+    prey.bites = 1; prey.wound = true; prey.infected = false; tp(prey.x - 14, prey.y); u.cd = 0;
+    INPUT.mx = prey.x; INPUT.my = prey.y; INPUT.down = true; stepWorld(STEP); INPUT.down = false;
+    check('你作为丧尸点击咬人', prey.infected && u.infections >= 1);
+
+    // 越界
+    const w2 = W.ents[5]; w2.sleeping = true; w2.x = 30; w2.y = 30; w2.boundaryT = 0;
+    run(27);
+    check('越界 26 秒判定死亡', !w2.alive && w2.cause === '越界');
+
+    // 寿命
+    z.lastFeed = W.t - 6.999; run(1);
+    check('丧尸寿命耗尽死亡', !z.alive && z.cause === '寿命耗尽');
+
+    // 第 30 天
+    setT(29.99); run(2);
+    check('第 30 天赛季结束、丧尸全部死亡', W.ended && !W.ents.some(e => e.alive && e.zombie), W.endReason);
+  } catch (err) {
+    fail++;
+    lines.push('❌ 异常：' + err.message + '\n' + err.stack);
+  }
+  lines.unshift(`通过 ${pass} 项，失败 ${fail} 项`);
+  document.getElementById('out').textContent = lines.join('\n');
+})();
+</script>
+</body>
+</html>
