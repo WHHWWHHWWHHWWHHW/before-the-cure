@@ -1,0 +1,28 @@
+Before the Cure · Darrington
+华盛顿州达灵顿 · 非对称生化单机版 0.3
+
+达灵顿道路、水面、机场和建筑占地来自 © OpenStreetMap contributors。基于这些数据整理的地理数据库采用 Open Database License 1.0。
+https://www.openstreetmap.org/copyright
+
+地形使用 USGS 3D Elevation Program。林冠覆盖率使用 USDA Forest Service 的 NLCD Tree Canopy Cover。林下植物、树木位置和建筑内部根据地理条件与玩法创作。
+https://www.usgs.gov/3d-elevation-program
+https://data.fs.usda.gov/geodata/rastergateway/treecanopycover/
+
+Poly Haven 提供 CC0 实物扫描、室内家具、金属垃圾桶、收银机、针叶树、蕨类、地表材质及天空。Innerscene 的三款无品牌车辆和 MakeHuman 的角色基础模型经 OpenRCsimulator 分发。车辆部件、角色权重与动画已为本作重新整理。
+https://polyhaven.com/license
+https://www.innerscene.com/tools/library/terms
+https://www.makehumancommunity.org/
+
+建筑的墙体、楼梯、立面和室内布置依据本作的可进入尺度制作。城镇在游戏中的房间和商号属于虚构设定。
+
+游戏原案由 WHHWWHHWWHHWWHHW 发布，采用 MIT 许可。
+https://github.com/WHHWWHHWWHHWWHHW/before-the-cure
+
+Godot Engine 4.5.1 © Juan Linietsky, Ariel Manzur and Godot contributors，采用 MIT 许可。引擎与依赖库的完整许可保存在同目录 Engine-Licenses.txt 中。
+https://godotengine.org/license/
+
+工程内 CREDITS.md 列有各项素材的来源与许可。
+
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+Motion clips 07_01, 16_35 and 09_01, BVH conversion by Bruce Hahne. https://github.com/una-dinosauria/cmu-mocap
+

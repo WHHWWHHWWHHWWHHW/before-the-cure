@@ -1,3 +1,22 @@
+# Before the Cure · 达灵顿
+
+[下载 Windows x64 版](https://github.com/WHHWWHHWWHHWWHHW/before-the-cure/releases/download/v0.3.0/Before-the-Cure-Darrington-v0.3-Windows.zip)　·　[16 秒实机动作预览](https://github.com/WHHWWHHWWHHWWHHW/before-the-cure/releases/download/v0.3.0/Darrington-v0.3-motion.mp4)　·　[键位与玩法](native_project/README.md)　·　[校验文件](https://github.com/WHHWWHHWWHHWWHHW/before-the-cure/releases/download/v0.3.0/SHA256SUMS-v0.3.txt)
+
+原型的非对称生化规则移植到了华盛顿州达灵顿。可以扮演幸存者或感染者，也可以从疫情暴发前开始。其余角色由本机 AI 控制。全程离线，单人游玩，没有任务线。
+
+<img src="media/survivor.jpg" width="49%" alt="幸存者切换姿势"> <img src="media/infected.jpg" width="49%" alt="感染者的菌簇和破损工装">
+
+### 运行与开发
+
+- **Windows 版**　解压后打开 `Before-the-Cure-Darrington-v0.3.exe`。下载文件未经代码签名，校验值随发行包提供。
+- **从源码运行**　检出 `native/darrington-v0.3` 或 `v0.3.0`，用 Godot 4.5.1 打开 [native_project/project.godot](native_project/project.godot)，等首次导入完成后按 F5。所有运行资源都在仓库内。
+- **角色与地图**　[制作脚本](native_build/README.md)包含角色骨骼、重定向、衣物、手部、地形、室内外模型。变更角色时可用 [实机回归测试](native_project/scripts/qa.gd) 录帧。第一和第三人称通过 V 切换。
+- **许可**　原创代码遵循 [MIT](LICENSE)。地图数据包含 © OpenStreetMap contributors 的 ODbL 1.0 数据。第三方模型、材质、动作和引擎的来源及许可见 [CREDITS](native_project/CREDITS.md)。
+
+此分支保留原案与浏览器原型。下方是原项目记录，原生版的范围和已知限制以 [0.3 说明](native_project/README.md) 为准。
+
+---
+
 # Before the Cure（解药之前）— 项目总览
 
 > 最后更新：2026-10-06

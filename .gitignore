@@ -1,0 +1,11 @@
+/native_project/.godot/
+/native_project/build/
+*.exe
+*.pck
+__pycache__/
+*.py[cod]
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+
